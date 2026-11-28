@@ -1,0 +1,34 @@
+name: Manter o Supabase acordado
+
+# O Supabase gratuito pausa o projeto depois de 7 dias sem atividade.
+# Este fluxo faz uma consulta leve a cada 3 dias para evitar a pausa.
+# Usa a chave publicável, que já é pública em api.js, e a visão
+# turmas_abertas, liberada para anon (sql/008_turmas_para_quem_chega.sql).
+# Processo Keep-alive do Drydock (Governor). O Drydock semanal confere se rodou.
+
+on:
+  schedule:
+    - cron: "17 12 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      URL_BASE: https://farlvkslltiwfsnxymff.supabase.co
+      CHAVE: sb_publishable_2ri0PZZOvaJ_mccJo_mqWA_EuyoZp2U
+    steps:
+      - name: Consulta leve
+        run: |
+          status=$(curl -s -o resposta.json -w "%{http_code}" --max-time 30 \
+            "$URL_BASE/rest/v1/turmas_abertas?select=*&limit=1" \
+            -H "apikey: $CHAVE")
+          echo "HTTP $status"
+          if [ "$status" != "200" ]; then
+            cat resposta.json
+            exit 1
+          fi
